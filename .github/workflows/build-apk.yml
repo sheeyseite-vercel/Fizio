@@ -31,14 +31,18 @@ jobs:
 
       - name: App icon
         run: |
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            name=${d%%:*}; size=${d##*:}
-            dir=android/app/src/main/res/mipmap-$name
-            mkdir -p "$dir"
-            convert www/icon-512.png -resize ${size}x${size} "$dir/ic_launcher.png"
-            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-            cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
-          done
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          src = Image.open('www/icon-512.png').convert('RGBA')
+          for name, size in (('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)):
+              d = f'android/app/src/main/res/mipmap-{name}'
+              os.makedirs(d, exist_ok=True)
+              im = src.resize((size, size), Image.LANCZOS)
+              for n in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
+                  im.save(f'{d}/{n}')
+          PY
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
       - name: Sync web files
